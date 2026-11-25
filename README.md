@@ -4,11 +4,12 @@ Shared Solidity foundation for the COMP 5521 Distributed Ledger Technology proje
 contract (HTLC) suite that performs an atomic swap between an **ERC20 token on Ethereum Sepolia** and
 **native ETH on Arbitrum Sepolia**.
 
-This repository contains **Tasks A, B and C**: the shared foundation, `ERC20HTLC.sol` for MST on Ethereum
-Sepolia, `ETHHTLC.sol` for native ETH on Arbitrum Sepolia, a coordinator in `scripts/` that generates the
-secret, locks both legs with asymmetric timelocks, verifies the pair, claims both legs and recovers from
-timeouts, and a web interface in `frontend/` that drives the same flow through MetaMask. The testnet
-deployments and the report are the remaining work (see §11, §12, §13).
+This repository contains **Tasks A, B and C** plus the optional **Challenge Part**: the shared foundation,
+`ERC20HTLC.sol` for MST on Ethereum Sepolia, `ETHHTLC.sol` for native ETH on Arbitrum Sepolia, a coordinator
+in `scripts/` that generates the secret, locks both legs with asymmetric timelocks, verifies the pair, claims
+both legs and recovers from timeouts, and a web interface in `frontend/` that drives the same flow through
+MetaMask. The Challenge Part adds a BN254 point-lock swap that never reuses the same unlocking value on both
+chains (see §14). The testnet deployments and the report are the remaining work (see §11, §12, §13).
 
 ---
 
@@ -27,11 +28,12 @@ deployments and the report are the remaining work (see §11, §12, §13).
 | `test/scripts.e2e.test.js` | Coordinator test suite | 11 tests running the whole protocol library end to end plus static wiring checks (imports resolve, failures exit non-zero) |
 | `test/frontendLib.test.js` | Frontend parity tests | 6 tests asserting that the browser mirror of the protocol maths (`frontend/src/lib/swapId.js`) agrees with the CommonJS original on hashing, both id derivations and every `verifyLegPair` verdict |
 | `frontend/` | **Task C web interface** | React + Vite single-page console: MetaMask connect with network switching, create/import a swap, per-leg lock/claim/refund with role-aware buttons, live atomicity panel, activity log with explorer links (see §13 and `frontend/README.md`) |
+| `contracts/challenge/*`, `scripts/challenge/*`, `test/pointLock.test.js` | **Challenge Part (optional)** | BN254 point-lock contracts + coordinator + 14 tests: two different claim scalars, counterparty verifies `Y = X + P` before funding, atomic claim/refund, failed-relation and wrong-scalar cases (see §14) |
 | `contracts/mocks/*.sol` | **Test-only** harnesses | A native-value harness, a re-entrancy attacker, an ETH-rejecting receiver, a re-entering native receiver and ERC20 mocks (MST, false-returning token, re-entrant token). Not part of the production architecture. |
 | `test/HTLCBase.test.js` | Foundation test suite | 42 tests covering the enum/struct ABI layout, id derivation, every error path, the re-entrancy guard and payout atomicity |
 | `test/ERC20HTLC.test.js` | ERC20 leg test suite | 38 tests covering the MST configuration, `lockMST` validations, token-interaction failures, claim/refund paths, the `IHTLC` surface, accounting invariants and re-entrancy on every entry point |
 | `test/ETHHTLC.test.js` | Native-ETH leg test suite | 37 tests covering the `lockETH` validations, claim/refund paths, the `IHTLC` surface, ETH accounting invariants, rejecting/re-entering receivers, re-entrancy on every entry point and cross-leg parity |
-| `test/swapIdLib.test.js` | Off-chain helper test suite | 13 tests asserting both id derivations against the deployed contracts and every `verifyLegPair` rule |
+| `test/swapIdLib.test.js` | Off-chain helper test suite | 14 tests asserting both id derivations against the deployed contracts and every `verifyLegPair` rule |
 
 Technical constraints: **Solidity `^0.8.20`** (compiled with `0.8.20`, EVM target `shanghai`) and
 **MIT** licence on every file.
@@ -93,7 +95,7 @@ E:\comp5521 group project\
 cd 'E:\comp5521 group project'
 npm install          # Node >= 18 (verified with Node 22 / npm 10)
 npm run compile      # npx hardhat compile
-npm test             # 148 passing tests (42 foundation + 38 ERC20 + 37 ETH + 14 helpers + 11 coordinator + 6 frontend)
+npm test             # 162 passing tests (42 foundation + 38 ERC20 + 37 ETH + 14 helpers + 11 coordinator + 6 frontend + 14 challenge)
 npm run lint         # solhint over contracts/**
 npm run gas          # test suite with a gas report (REPORT_GAS=true)
 
@@ -439,10 +441,12 @@ contracts.
 
 ## 9. Test suites
 
-`npm test` → **148 passing** (42 foundation + 38 ERC20 leg + 37 ETH leg + 14 off-chain helpers + 11
-coordinator + 6 frontend parity) in ~5 s on the in-process Hardhat network. `npm run coverage` reports **100 %
-statements / branches / functions / lines** for `ERC20HTLC.sol`, `ETHHTLC.sol`, `HTLCBase.sol`, `IHTLC.sol`
-and `HTLCErrors.sol`.
+`npm test` → **162 passing** (42 foundation + 38 ERC20 leg + 37 ETH leg + 14 off-chain helpers + 11
+coordinator + 6 frontend parity + 14 challenge) in ~6 s on the in-process Hardhat network. `npm run coverage`
+reports **100 % statements / branches / functions / lines** for the five basic contracts
+`ERC20HTLC.sol`, `ETHHTLC.sol`, `HTLCBase.sol`, `IHTLC.sol` and `HTLCErrors.sol`. The challenge contracts
+reach 100 % lines / functions (96.36 % statements, 66.22 % branches; the remaining branches are the
+precompile-failure and duplicate-lock guards).
 
 ### `test/HTLCBase.test.js` (42 tests)
 
@@ -520,6 +524,18 @@ CommonJS original — the two cannot drift apart without a failing test.
 | --- | --- | --- |
 | parity with `scripts/lib/swapId.js` | 6 | same `NATIVE_TOKEN`; identical `hashPreimage`; a generated secret is 32 bytes and opens its own hashlock; both id derivations match; `verifyLegPair` returns byte-identical verdicts and issue lists, including the `ignoreExpiry` path |
 
+### `test/pointLock.test.js` (14 tests)
+
+The optional Challenge Part suite. It exercises the off-chain BN254 arithmetic and both point-lock contracts.
+
+| Group | Tests | What is proven |
+| --- | --- | --- |
+| BN254 algebra | 4 | `G`, `X`, `P`, `Y` are on curve; `Y = X + P`; `X != Y`; `x` opens `X` and `y` opens `Y`, but neither opens the other leg; an unrelated `Y` is rejected |
+| point-locked creation | 5 | MST locks behind `X`, ETH behind `Y`; ids and points differ; duplicate locks revert before tokens move; zero address/amount, past timelock and off-curve points are rejected; zero-value ETH and native value sent to the ERC20 leg are rejected; unknown ids revert |
+| atomic private claim (CH2) | 4 | Alice claims ETH with `y`, Bob derives `x = y - p` and claims MST; wrong/zero/out-of-range scalars revert; non-receiver and post-deadline claims revert |
+| timeout refunds | 1 | both early refunds revert; after the ETH deadline only its sender can refund; after the MST deadline its sender refunds; both legs end `REFUNDED` |
+
+
 Gas snapshot from `npm run gas` (optimizer on, 200 runs, `solc 0.8.20`):
 
 | Operation | Gas |
@@ -554,8 +570,9 @@ npx hardhat verify --network arbitrumSepolia <address>
 
 ## 11. Next steps for the group
 
-Tasks A, B and C are **done**: both contracts, the coordinator scripts, the web interface, 148 passing tests,
-and both demonstration scenarios rehearsed end to end (§12.6). What remains:
+Tasks A, B and C are **done**: both contracts, the coordinator scripts, the web interface, 162 passing tests,
+and both demonstration scenarios rehearsed end to end (§12.6). The optional Challenge Part is also
+implemented and locally tested (§14). What remains:
 
 1. ~~**Task A** — `ERC20HTLC.sol` + `ETHHTLC.sol`~~ **done**: 100 % statement/branch/function/line coverage on
    both legs and on `HTLCBase`, lint clean.
@@ -565,11 +582,13 @@ and both demonstration scenarios rehearsed end to end (§12.6). What remains:
    verify both contracts with `npx hardhat verify`, record the addresses in §10, put them in `frontend/.env`
    (or paste them into the UI's Settings panel), pre-fund Alice and Bob, and rehearse both the claim and the
    refund path with shortened timelocks.
-5. **Task D + F — report, slides, contribution table, `Changes.md` (25 marks).** §7, §9, §12 and §13 are
-   written to be lifted straight into the design, testing and demonstration sections. State which functions
-   were AI-assisted, as the AI policy requires.
-6. **Optional Challenge Part (10 marks)** — private cross-chain linkage (ZK equality of preimages, adaptor
-   signatures / point locks). Only after 4–5 are green; it must preserve the refund path.
+5. **Task D + F — report, slides, contribution table, AI disclosure (25 marks).** `Changes.md` now lists the
+   Lab 4 differences, the challenge extension and the known gaps. §7, §9, §12, §13 and §14 are written to be
+   lifted straight into the design, testing and demonstration sections. The report must still state which
+   functions were AI-assisted, as the AI policy requires.
+6. ~~**Optional Challenge Part (10 marks)** — private cross-chain linkage~~ **done (CLI)**: the BN254
+   point-lock construction in §14 preserves atomic claims and refunds and is covered by 14 tests. It still
+   needs the same testnet deployment as the basic contracts.
 
 ---
 
@@ -790,3 +809,145 @@ asserts that every function agrees with the original, so the duplication cannot 
 | claiming without the secret | **Claim** is refused when no preimage that opens the hashlock is known; the MST claim is refused until the ETH claim exists |
 | wrong chain | every transaction calls `ensureChain` first, so a wallet on the wrong network is switched (or the action aborts) before anything is signed |
 | wrong account | the claim/refund buttons are disabled for anyone who is not the on-chain receiver/sender, with the reason shown |
+
+---
+
+## 14. Challenge Part — privacy-preserving point-lock swap
+
+### 14.1 Construction
+
+The optional Challenge Part replaces the shared hashlock with an **additive BN254 point lock**. It is the
+"point-lock construction" alternative the specification explicitly allows; it is not a ZK proof.
+
+```
+x, p  random scalars in [1, r-1]           r = BN254 group order
+X = xG                                     MST lock on Ethereum Sepolia
+P = pG                                     private relation point (never on-chain)
+Y = X + P = (x+p)G                         ETH lock on Arbitrum Sepolia
+y = x + p mod r                            ETH claim scalar
+
+Alice claims ETH with y  ->  Bob learns y from the event
+Bob knows p and derives x = y - p mod r -> claims MST with x
+```
+
+`p` is a fresh random value for every swap and is exchanged **off-chain**. Only `X` and `Y` are ever stored
+on-chain. A public observer sees two unrelated curve points and, after the claims, two different scalars
+`x` and `y`; without `p` it cannot derive either scalar from the other. Reusing `p` across swaps would link
+them, which is why the generator creates a new `p` every run.
+
+Contracts:
+
+| File | Purpose |
+| --- | --- |
+| `contracts/challenge/BN254.sol` | alt_bn128 field/curve validation and `ecMul` precompile wrapper |
+| `contracts/challenge/PointLockBase.sol` | PointSwap struct, deterministic ids, validation, status machine, reentrancy guard, refunds |
+| `contracts/challenge/PointLockERC20HTLC.sol` | MST leg: `lockMST` / `claimMST(swapId, x)` / `refundMST` |
+| `contracts/challenge/PointLockETHHTLC.sol` | Native ETH leg: `lockETH` / `claimETH(swapId, y)` / `refundETH` |
+
+The basic `ERC20HTLC` / `ETHHTLC` contracts are untouched; the challenge is a parallel deployment so the
+required basic demo and its tests keep working independently.
+
+### 14.2 Run book
+
+Add the challenge addresses to `.env` after deployment:
+
+```powershell
+npx hardhat run scripts/challenge/deployPointLock.js --network sepolia
+npx hardhat run scripts/challenge/deployPointLock.js --network arbitrumSepolia
+# POINT_ERC20_HTLC_ADDRESS=...   POINT_ETH_HTLC_ADDRESS=...   (printed by the script)
+
+npx hardhat run scripts/challenge/mintApproveMST.js --network sepolia
+npx hardhat run scripts/challenge/1_generatePrivateSwap.js --network sepolia
+npx hardhat run scripts/challenge/2_lockMSTPrivate.js --network sepolia
+npx hardhat run scripts/challenge/3_lockETHPrivate.js --network arbitrumSepolia
+npx hardhat run scripts/challenge/4_verifyPrivate.js --network sepolia
+
+# one successful private swap
+npx hardhat run scripts/challenge/5_claimPrivate.js --network arbitrumSepolia   # Alice reveals y
+npx hardhat run scripts/challenge/5_claimPrivate.js --network sepolia           # Bob derives x = y-p
+npx hardhat run scripts/challenge/inspectPrivate.js --network sepolia
+
+# timeout path: set ETH_TIMELOCK_SECONDS=60, ERC20_TIMELOCK_SECONDS=120, then repeat 1-3
+npx hardhat run scripts/challenge/6_refundPrivate.js --network arbitrumSepolia
+npx hardhat run scripts/challenge/6_refundPrivate.js --network sepolia           # after its deadline
+npx hardhat run scripts/challenge/inspectPrivate.js --network sepolia
+```
+
+The challenge record lives in `scripts/.state/private-swaps.json` (`PRIVATE_SWAP_STATE_FILE` overrides it),
+so a private run never interferes with a basic `swaps.json` record. Only `X` and `Y` go on-chain; the
+private shift `p` must reach Bob over a private off-chain channel. Bob uses `P = pG` to verify `Y = X + P`
+before locking, and later uses `p` itself to derive `x = y - p`.
+
+
+### 14.3 CH1 — private linked locks
+
+- The first lock `X` is public and is read from Sepolia by the counterparty.
+- `3_lockETHPrivate.js` recomputes `Y' = X + P` from the off-chain relation point `P` and compares it with
+  the `Y` in the record **before** sending the ETH transaction. A mismatch, an off-curve point, `X == Y`,
+  or an unsafe timelock aborts the script with no ETH committed.
+- `P` is never submitted to either contract. An observer can compute the point difference `Y - X`, but that
+  is just a point; without knowing it is the agreed relation point (or knowing `p`), it does not reveal
+  `x`/`y` or link the locks to a party.
+- `test/pointLock.test.js` covers the invalid relation (`Y != X + P`) and the on-chain `InvalidPointLock`
+  validation for `(0,0)` and off-curve points.
+
+### 14.4 CH2 — atomic private claim flow
+
+- Only the designated receiver can claim, only before the deadline; only the sender can refund after it.
+- The first claim reveals only `y`. Bob knows `p`, derives `x = y - p mod r`, and the MST contract checks
+  `xG == X` before paying him.
+- The two claims therefore reveal different scalars (`x != y`) and never the same hashlock/preimage.
+- An incorrect `p`, an unrelated `Y`, or a wrong scalar makes `verifyClaim` / `InvalidPointSecret` fail; no
+  second asset is committed.
+- Timelock ordering is preserved: the ETH leg expires strictly before the MST leg, so the ETH claim happens
+  first and the MST claim still has its full window. If nobody claims, both senders refund in the same order
+  as the basic protocol.
+
+
+### 14.5 CH3 — privacy and security evaluation
+
+Visible on-chain:
+
+- `X` on Sepolia, `Y` on Arbitrum Sepolia, both parties, amounts, timelocks, contract addresses, block times
+  and transaction hashes;
+- after each claim, the revealed scalar (`y` first, then `x`) and the `PointSwapClaimed` event.
+
+Not visible on-chain:
+
+- `p` and the agreed relation point `P` (off-chain only; `Y - X` is computable, but it is not meaningful
+  without `p` or a known link to a party);
+- `x` before the MST claim and `y` before the ETH claim;
+- any common hashlock or preimage: the two locks are different points and the two claims are different
+  scalars. An observer who sees `y` cannot compute `x` without `p`.
+
+Residual correlation:
+
+- account addresses, amounts and timing still correlate the two legs — the specification explicitly allows
+  this metadata leakage;
+- after both claims, `x` and `y` are public, so an observer can compute `p = y - x` and `P = Y - X`; the swap
+  is already complete at that point;
+- reusing `p` across multiple swaps would link them. `1_generatePrivateSwap.js` generates a fresh `p` each run.
+
+Failed-verification evidence:
+
+```powershell
+node scripts/challenge/demoInvalidRelation.js
+# Valid pair: link=true, x opens X=true, y opens Y=true
+# Invalid pair: link=false; counterparty REFUSED - expected Y = X + P
+# Wrong claim scalar: x opens Y=false, y opens X=false
+```
+
+The same cases are covered by `test/pointLock.test.js` (14 passing), including the on-chain
+`InvalidPointSecret` revert for a wrong scalar and the refund path.
+
+Limitations / assumptions:
+
+- security rests on the discrete-log assumption on BN254 (the same curve the EVM exposes through its
+  precompiles); this is a point-lock, not a generic ZK proof;
+- the shared shift `p` must travel over a private off-chain channel; the demo uses the coordinator state file;
+- liveness still depends on the counterparty funding and claiming, exactly as in the basic protocol; the
+  timelocks guarantee refunds if they do not;
+- the challenge is CLI-driven; the Task C interface remains the basic hashlock workflow;
+- like the basic contracts, the challenge contracts still need a real Sepolia/Arbitrum Sepolia deployment
+  before the live demo.
+
