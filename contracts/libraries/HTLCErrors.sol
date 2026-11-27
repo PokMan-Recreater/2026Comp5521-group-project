@@ -3,63 +3,52 @@ pragma solidity ^0.8.20;
 
 /**
  * @title HTLCErrors
- * @notice Gas-optimised custom errors shared by every contract in the COMP 5521 HTLC suite.
+ * @notice Custom errors shared by the HTLC contracts.
  *
- * @dev Why custom errors instead of `require(cond, "string message")`:
- *      1. A `require` string is stored in the deployed bytecode and ABI-encoded into the revert data,
- *         which makes deployment more expensive and every revert much more expensive.
- *      2. A custom error only costs a 4-byte selector in the revert data: `PUSH4 selector; REVERT`
- *         (roughly 50 gas overhead) versus the ABI-encoded `Error(string)` payload of a require string.
- *      3. `error` declarations are also checked at compile time, so a typo cannot silently ship.
+ * A custom error costs a 4-byte selector in the revert data instead of an ABI-encoded string, which
+ * keeps reverts cheap and the deployed bytecode small. The library only namespaces the errors
+ * (HTLCErrors.SwapNotOpen); it is never deployed and adds no link reference. Selectors are
+ * bytes4(keccak256("Name()")), so the library prefix does not change the ABI.
  *
- *      The errors are declared inside a library purely to namespace them (`HTLCErrors.SwapNotOpen`);
- *      a library is used here for organisation only, it is never deployed and adds no gas or link
- *      reference. Because the error *signature* does not include the declaring library/contract name,
- *      `HTLCErrors.SwapNotOpen()` is ABI-identical to a file-level `SwapNotOpen()`
- *      (selector = bytes4(keccak256("SwapNotOpen()"))).
- *
- *      All errors are parameterless on purpose: arguments would have to be ABI-encoded into the revert
- *      data (extra memory copy + extra gas). Use the emitted events / `getSwap` to debug instead.
+ * All errors are parameterless on purpose. Use the events or getSwap to debug a failed call.
  */
 library HTLCErrors {
-    /// @dev Thrown when `createSwap` is called twice with parameters that hash to an existing swap id.
+    /// @dev createSwap was called with parameters that hash to an existing swap id.
     error SwapAlreadyExists();
 
-    /// @dev Thrown when a swap id has no stored swap (status EMPTY) or is otherwise unknown.
+    /// @dev No swap is stored under this id (status EMPTY).
     error SwapDoesNotExist();
 
-    /// @dev Thrown when the swap exists but is no longer OPEN (already CLAIMED or REFUNDED).
+    /// @dev The swap is no longer OPEN (already claimed or refunded).
     error SwapNotOpen();
 
-    /// @dev Thrown when an address argument is address(0) (receiver, token contract, ...).
+    /// @dev An address argument is address(0).
     error InvalidZeroAddress();
 
-    /// @dev Thrown when an amount argument is zero.
+    /// @dev An amount argument is zero.
     error InvalidZeroAmount();
 
-    /// @dev Thrown when the timelock is not strictly in the future.
+    /// @dev The timelock is not strictly in the future.
     error InvalidTimelock();
 
-    /// @dev Thrown when a claim is attempted by an account that is not the swap receiver.
+    /// @dev The caller is not the swap receiver.
     error UnauthorizedReceiver();
 
-    /// @dev Thrown when a refund is attempted by an account that is not the swap sender.
+    /// @dev The caller is not the swap sender.
     error UnauthorizedSender();
 
-    /// @dev Thrown when keccak256(preimage) does not match the swap hashlock.
+    /// @dev keccak256(preimage) does not match the swap hashlock.
     error InvalidPreimage();
 
-    /// @dev Thrown when a refund is attempted before the swap timelock has expired.
+    /// @dev A refund was attempted before the timelock expired.
     error TimelockNotExpired();
 
-    /// @dev Thrown when a claim is attempted at/after the timelock, i.e. the claim window is closed.
+    /// @dev A claim was attempted at or after the timelock.
     error TimelockExpired();
 
-    /// @dev Thrown when a native-value or token transfer fails.
+    /// @dev A native-value or token transfer failed.
     error TransferFailed();
 
-    /// @dev Thrown when a `nonReentrant` function is re-entered while it is still executing.
-    ///      (Not part of the minimum required error list, but a string require would violate the
-    ///      gas-optimised requirement of this file.)
+    /// @dev A nonReentrant function was re-entered.
     error ReentrancyDetected();
 }

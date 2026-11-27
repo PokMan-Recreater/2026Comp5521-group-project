@@ -1,9 +1,6 @@
 /**
- * Chain metadata, contract addresses and demo defaults.
- *
- * Everything here is either a constant of the protocol (two chains, two legs, the roles) or comes from
- * `frontend/.env` (`VITE_*`). Addresses can also be edited in the UI at runtime and are then kept in
- * localStorage, so a freshly deployed swap can be demoed without rebuilding the bundle.
+ * Chain metadata, contract addresses and demo defaults. Values come from frontend/.env (VITE_*); the
+ * addresses can also be edited in the UI, which keeps them in localStorage.
  */
 
 const env = import.meta.env;

@@ -1,12 +1,7 @@
 /**
- * Browser-side coordinator record.
- *
- * The two legs are independent swaps on two chains, so something has to remember that they belong together:
- * that is this record (the same role `scripts/lib/swapStore.js` plays for the CLI). It holds the preimage,
- * both swap ids, both deadlines and the addresses the user pasted or signed with.
- *
- * It lives in localStorage - per browser, never on a server - and can be exported/imported as JSON so the
- * counterparty can join from another machine.
+ * Browser-side coordinator record: the preimage, both swap ids, both deadlines and the addresses. It
+ * plays the same role as scripts/lib/swapStore.js for the CLI. Stored in localStorage and exportable so
+ * the counterparty can join from another machine.
  */
 
 import { DEFAULT_DEPLOYMENT, DEFAULT_TIMELOCKS, STORAGE_KEYS } from "./config";

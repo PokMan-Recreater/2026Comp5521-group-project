@@ -5,11 +5,9 @@ import {HTLCBaseHarness} from "./HTLCBaseHarness.sol";
 
 /**
  * @title ReentrancyAttacker
- * @notice TEST-ONLY contract used to prove that `HTLCBase.nonReentrant` actually blocks re-entrancy.
- *
- * @dev Flow: `attack()` -> `harness.nonReentrantProbe(...)` (guard now set) -> the harness calls back
- *      into `reenter()` -> `reenter()` tries to enter `nonReentrantProbe` again, which must revert with
- *      `HTLCErrors.ReentrancyDetected` and bubble that revert all the way out.
+ * @notice Test contract that proves HTLCBase.nonReentrant blocks re-entrancy.
+ * @dev attack() enters nonReentrantProbe, which calls reenter(), which tries to enter again and must
+ *      revert with HTLCErrors.ReentrancyDetected.
  */
 contract ReentrancyAttacker {
     HTLCBaseHarness private immutable _harness;

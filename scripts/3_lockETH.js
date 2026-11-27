@@ -1,16 +1,12 @@
-// SPDX-License-Identifier: MIT
 "use strict";
 
 /**
- * Task B2, step 3 - Bob locks native ETH on Arbitrum Sepolia with the SAME hashlock.
+ * Task B2, step 3 - Bob locks native ETH on Arbitrum Sepolia with the same hashlock.
  *
  *   npx hardhat run scripts/3_lockETH.js --network arbitrumSepolia
  *
- * This script is where the cross-chain part actually happens: it writes on Arbitrum Sepolia while reading
- * the MST leg from Ethereum Sepolia over that chain's RPC endpoint, and it refuses to lock unless
- *   - the MST leg exists and is still OPEN,
- *   - both legs carry the same hashlock,
- *   - the ETH deadline lands STRICTLY BEFORE the MST deadline (the atomicity condition).
+ * Reads the MST leg back from Sepolia and refuses to lock unless it is OPEN, the hashlocks match, and
+ * the ETH deadline lands strictly before the MST deadline.
  */
 
 const hre = require("hardhat");

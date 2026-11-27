@@ -5,10 +5,8 @@ import {IHTLC} from "../interfaces/IHTLC.sol";
 
 /**
  * @title EtherRejector
- * @notice TEST-ONLY contract that refuses every native-value transfer.
- *
- * @dev Used to prove that `HTLCBase._sendValue` surfaces a failed transfer as
- *      `HTLCErrors.TransferFailed` instead of silently succeeding or bubbling a raw low-level failure.
+ * @notice Test contract that refuses every native-value transfer.
+ * @dev Proves that a failed payout surfaces as HTLCErrors.TransferFailed.
  */
 contract EtherRejector {
     receive() external payable {
@@ -18,17 +16,14 @@ contract EtherRejector {
 
 /**
  * @title RejectingReceiver
- * @notice TEST-ONLY contract that acts as a swap receiver which cannot accept native value.
- *
- * @dev Used to prove the atomicity guarantee of the base contract: if the payout fails, the whole
- *      transaction reverts and the swap stays OPEN (it was never left CLAIMED without the funds moving).
+ * @notice Test contract that acts as a swap receiver which cannot accept native value.
+ * @dev Proves the payout rule: a failed transfer reverts the whole call and the swap stays OPEN.
  */
 contract RejectingReceiver {
     receive() external payable {
         revert("RejectingReceiver: refusing native value");
     }
 
-    /// @notice Calls `claimSwap` on the HTLC so that the payout is attempted to this contract and fails.
     function claim(address htlc, bytes32 swapId, bytes32 preimage) external {
         IHTLC(htlc).claimSwap(swapId, preimage);
     }

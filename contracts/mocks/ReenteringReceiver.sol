@@ -5,24 +5,15 @@ import {IHTLC} from "../interfaces/IHTLC.sol";
 
 /**
  * @title ReenteringReceiver
- * @notice TEST-ONLY contract that acts as a swap receiver and tries to re-enter the HTLC while the
- *         native-value payout is in flight.
+ * @notice Test contract that acts as a swap party and re-enters the HTLC while a payout is in flight.
  *
- * @dev The ERC20 leg can be attacked through a malicious token (`ReentrantERC20`), but the native-value
- *      leg is attacked through the RECEIVER, because `_sendValue` hands control to it mid-payout. This
- *      mock therefore implements several roles at once:
- *        1. `claim(...)` / `refund(...)` - so the contract itself can be the `msg.sender` that claims a
- *           swap (the swap receiver must claim its own swap) or refunds it (when it is the sender);
- *        2. `lock(...)`      - so the contract can also be the SENDER of a swap, which is what makes the
- *           refund payout land here;
- *        3. `receive()`      - which fires inside `HTLCBase._sendValue` and calls back into the HTLC.
+ * @dev The ERC20 leg is attacked through a malicious token; the native-value leg has to be attacked
+ *      through the receiver, because _sendValue hands it control mid-payout. This mock can therefore
+ *      claim, refund and lock, and it records what its re-entrant call reverted with
+ *      (attackRevertData) so a test can assert it was ReentrancyDetected.
  *
- *      The re-entrant attempt is always BLOCKED by `HTLCBase.nonReentrant`. As the reverted call happens
- *      inside `_sendValue`, the leg reports the failure as `TransferFailed`, so the mock records what the
- *      inner call actually reverted with (`attackRevertData`) - the tests assert that it is exactly the
- *      `ReentrancyDetected` selector, which proves the guard (and not some unrelated failure) did the
- *      blocking. `bubbleAttackFailure` additionally lets a test turn the attack into a hard revert, which
- *      proves the payout atomicity rule: a failed payout leaves the swap OPEN and funded.
+ *      bubbleAttackFailure turns a blocked attack into a hard revert, which tests the rule that a
+ *      failed payout leaves the swap OPEN and funded.
  */
 contract ReenteringReceiver {
     /// @notice Address the re-entrant call is aimed at (normally the HTLC contract).

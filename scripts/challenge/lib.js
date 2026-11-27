@@ -1,12 +1,10 @@
-// SPDX-License-Identifier: MIT
 "use strict";
 
 /**
  * Shared plumbing for the optional Challenge Part scripts.
  *
- * The challenge uses the same two networks, actors and timelock rules as the basic protocol, but
- * different contracts (`PointLockERC20HTLC` / `PointLockETHHTLC`) and a different state file, so a
- * private run never interferes with a basic swap record.
+ * Same networks and actors as the basic protocol, different contracts and a separate state file so a
+ * private run never touches a basic swap record.
  */
 
 const { ethers } = require("hardhat");

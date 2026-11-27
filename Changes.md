@@ -33,8 +33,8 @@ and limitations.
 - The contracts have **not** been deployed to the real Sepolia / Arbitrum Sepolia testnets; no deployed
   addresses are recorded in README §10 or `frontend/.env` yet, so Task E (live demo) is still blocked.
 - `Report.pdf`, the presentation/PPT and the contribution table are not in this repository.
-- The AI-use disclosure required by the project policy is not written yet; the report must state which
-  functions were AI-assisted.
+- The AI-use disclosure is written up in `AI-USE.md`. The group still has to replace the "What the
+  group must complete" section with its own statements, and the report must repeat the summary.
 - The Challenge Part is CLI-driven; the Task C frontend still drives the basic hashlock workflow.
 - The Challenge Part needs the same real testnet deployment as the basic contracts before it can be
   demonstrated live.

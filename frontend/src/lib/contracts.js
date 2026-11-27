@@ -1,10 +1,6 @@
 /**
- * Contract access: one shared ABI for both legs, read-only JSON-RPC providers for the chain the wallet is
- * NOT on, and thin transaction helpers that always return the parsed receipt facts the UI needs.
- *
- * Both contracts implement the same `IHTLC` surface (`createSwap` / `claimSwap` / `refundSwap` / `swaps`),
- * which is why a single ABI drives the MST leg and the ETH leg - the UI never has to care which chain a
- * call goes to beyond choosing the signer.
+ * Contract access. Both legs implement IHTLC, so one ABI drives the MST leg and the ETH leg. Reads use
+ * plain JSON-RPC providers; writes go through the connected wallet.
  */
 
 import { Contract, Interface, JsonRpcProvider, ZeroAddress, isAddress } from "ethers";

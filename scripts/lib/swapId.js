@@ -1,33 +1,12 @@
-// SPDX-License-Identifier: MIT
 "use strict";
 
 /**
- * Off-chain protocol primitives shared by the scripts (Task B) and, later, the web interface (Task C).
+ * Off-chain mirrors of the contracts' swap-id derivation, plus the leg-pair check used by the
+ * coordinator and the UI.
  *
- * WHY THIS FILE EXISTS - the corrected cross-chain id story
- * ---------------------------------------------------------
- * The two legs do NOT derive the same swap id for the same logical swap, and they must not be expected to:
- *
- *   ERC20HTLC (Sepolia)   id = keccak256(abi.encodePacked(sender, receiver, hashlock, timelock))
- *   ETHHTLC   (Arbitrum)  id = keccak256(abi.encodePacked(sender, receiver, address(0), amount, hashlock, timelock))
- *
- * Even leaving the derivation variants aside, the legs carry different amounts (MST vs wei) and - because
- * the protocol requires ASYMMETRIC timelocks - different timelocks as well. So "verify the second lock by
- * comparing the two swap ids" is wrong, and an earlier note in the README that told both legs to use the
- * same `generateSwapId` overload could not have worked.
- *
- * The coordinator therefore links the legs with its own group record (see `scripts/lib/swapStore.js`) and
- * verifies a leg pair with `verifyLegPair`, which checks what actually defines atomicity:
- *
- *   1. both legs share the SAME non-zero hashlock,
- *   2. the parties are CROSSED (the MST receiver is the ETH sender and vice versa),
- *   3. the ETH leg expires STRICTLY BEFORE the MST leg, so the preimage is revealed on the leg that is
- *      claimed first while the second leg is still claimable,
- *   4. both deadlines are still in the future when the second lock is created,
- *   5. the preimage the coordinator holds really hashes to the shared hashlock.
- *
- * `deriveMstLegSwapId` / `deriveEthLegSwapId` mirror each contract exactly so a client can print the id
- * before sending the transaction; `test/swapIdLib.test.js` asserts both against the live contracts.
+ * The two legs derive different ids (four fields for the ERC20 leg, six for the ETH leg) and their
+ * amounts and timelocks differ anyway, so a pair is verified by shared hashlock, crossed parties and
+ * timelock order - never by comparing ids.
  */
 
 const { ethers } = require("ethers");

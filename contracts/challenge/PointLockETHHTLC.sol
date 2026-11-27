@@ -5,17 +5,12 @@ import {PointLockBase} from "./PointLockBase.sol";
 
 /**
  * @title PointLockETHHTLC
- * @notice Optional Challenge Part - native-ETH leg with a BN254 point lock instead of a keccak hashlock.
+ * @notice Challenge Part, native-ETH leg: the lock is a BN254 point Y = yG instead of a hashlock.
  *
- * @dev Mirrors `ETHHTLC`: same validation, status machine, events/errors and reentrancy guard.
- *      The swap stores a curve point Y = yG, with y = x + p. The receiver claims by revealing y;
- *      the sender may refund after the deadline. See README §14.
+ * Mirrors ETHHTLC. The receiver claims with y = x + p and the sender may refund after the deadline.
  */
 contract PointLockETHHTLC is PointLockBase {
-    /**
-     * @notice Locks `msg.value` behind the BN254 point `(lockX, lockY)`.
-     * @dev `msg.value` is the amount; a zero-value call is rejected by `_openPointSwap`.
-     */
+    /// @notice Locks msg.value behind the point (lockX, lockY).
     function lockETH(
         address payable receiver,
         uint256 lockX,

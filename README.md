@@ -35,15 +35,15 @@ chains (see §14). The testnet deployments and the report are the remaining work
 | `test/ETHHTLC.test.js` | Native-ETH leg test suite | 37 tests covering the `lockETH` validations, claim/refund paths, the `IHTLC` surface, ETH accounting invariants, rejecting/re-entering receivers, re-entrancy on every entry point and cross-leg parity |
 | `test/swapIdLib.test.js` | Off-chain helper test suite | 14 tests asserting both id derivations against the deployed contracts and every `verifyLegPair` rule |
 
-Technical constraints: **Solidity `^0.8.20`** (compiled with `0.8.20`, EVM target `shanghai`) and
-**MIT** licence on every file.
+Technical constraints: **Solidity `^0.8.20`** (compiled with `0.8.20`, EVM target `shanghai`). The
+contracts carry `SPDX-License-Identifier: MIT` headers and the repository is MIT (see `package.json`).
 
 ---
 
 ## 2. Repository layout
 
 ```
-E:\comp5521 group project\
+comp5521-group-project\
 ├─ contracts\
 │  ├─ interfaces\IHTLC.sol         # shared enum / struct / events / signatures
 │  ├─ libraries\HTLCErrors.sol     # all custom errors (gas-optimised, no strings)
@@ -92,7 +92,7 @@ E:\comp5521 group project\
 ## 3. Quick start
 
 ```powershell
-cd 'E:\comp5521 group project'
+cd comp5521-group-project
 npm install          # Node >= 18 (verified with Node 22 / npm 10)
 npm run compile      # npx hardhat compile
 npm test             # 162 passing tests (42 foundation + 38 ERC20 + 37 ETH + 14 helpers + 11 coordinator + 6 frontend + 14 challenge)
@@ -582,10 +582,11 @@ implemented and locally tested (§14). What remains:
    verify both contracts with `npx hardhat verify`, record the addresses in §10, put them in `frontend/.env`
    (or paste them into the UI's Settings panel), pre-fund Alice and Bob, and rehearse both the claim and the
    refund path with shortened timelocks.
-5. **Task D + F — report, slides, contribution table, AI disclosure (25 marks).** `Changes.md` now lists the
-   Lab 4 differences, the challenge extension and the known gaps. §7, §9, §12, §13 and §14 are written to be
-   lifted straight into the design, testing and demonstration sections. The report must still state which
-   functions were AI-assisted, as the AI policy requires.
+5. **Task D + F — report, slides, contribution table, AI disclosure (25 marks).** `AI-USE.md` records
+   which parts were produced with AI assistance and lists the design points to defend; `Changes.md` lists
+   the Lab 4 differences, the challenge extension and the known gaps. §7, §9, §12, §13 and §14 are written
+   to be lifted straight into the design, testing and demonstration sections. The group must fill in the
+   "What the group must complete" section of `AI-USE.md` and repeat the summary in the report.
 6. ~~**Optional Challenge Part (10 marks)** — private cross-chain linkage~~ **done (CLI)**: the BN254
    point-lock construction in §14 preserves atomic claims and refunds and is covered by 14 tests. It still
    needs the same testnet deployment as the basic contracts.

@@ -1,9 +1,6 @@
 /**
- * Browser mirror of `scripts/lib/swapId.js`.
- *
- * It has to be a mirror rather than an import: the scripts are CommonJS (`require`) and this bundle is ESM.
- * `test/frontendLib.test.js` imports this file and asserts that every function agrees with the CommonJS
- * original, so the two can never drift apart silently.
+ * Browser copy of scripts/lib/swapId.js. The scripts are CommonJS and this bundle is ESM, so the file is
+ * duplicated rather than imported; test/frontendLib.test.js keeps the two in sync.
  */
 
 import { ZeroAddress, ZeroHash, getAddress, hexlify, randomBytes, solidityPackedKeccak256 } from "ethers";

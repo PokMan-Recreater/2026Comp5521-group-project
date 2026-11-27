@@ -1,17 +1,11 @@
-// SPDX-License-Identifier: MIT
 "use strict";
 
 /**
- * The swap protocol operations, written once and reused by every step script.
+ * Swap operations shared by the step scripts.
  *
- * Each function takes live contract objects instead of reaching for global state, so the same code that
- * drives two public testnets can be exercised end to end on a local chain (see `test/scripts.e2e.test.js`).
- *
- * Every write also checks its own work:
- *   - the swap id is derived off-chain FIRST and compared with the id the contract returns, so a mismatch
- *     between `scripts/lib/swapId.js` and the deployed contract fails loudly instead of silently;
- *   - the MST allowance is topped up only when needed;
- *   - `assertAsymmetricTimelocks` refuses to open a pair whose ordering would break atomicity.
+ * Every function takes live contract objects instead of reaching for globals, so the same code runs
+ * against the testnets and against a local chain in test/scripts.e2e.test.js. Writes check their own
+ * work: the id is derived off-chain first and compared with the id the contract returns.
  */
 
 const { ethers } = require("hardhat");

@@ -1,17 +1,13 @@
-// SPDX-License-Identifier: MIT
 "use strict";
 
 /**
- * Network, actor and contract plumbing shared by every script in `scripts/`.
+ * Network, actor and contract plumbing shared by every script in scripts/.
  *
- * The two swap legs live on two independent chains that never talk to each other, so every script states
- * explicitly which chain it writes to (`--network sepolia` / `--network arbitrumSepolia`) and reads the
- * counterparty chain through a read-only JSON-RPC provider built from `.env`. That is how the coordinator
- * can "see" both legs without any bridge, oracle or relayer.
+ * Writes go through the network selected by --network; the other leg is read through a read-only
+ * provider built from .env, which is how the coordinator sees both chains without a bridge.
  *
- * Roles (fixed for the whole protocol, see `scripts/1_generateSecret.js`):
- *   Alice - owns the MST on Ethereum Sepolia, locks it first and claims the ETH leg (she makes the secret)
- *   Bob   - owns the ETH on Arbitrum Sepolia, locks it second and claims the MST leg with the revealed secret
+ * Roles: Alice owns the MST on Sepolia and locks first. Bob owns the ETH on Arbitrum Sepolia, locks
+ * second, and claims the MST leg with the secret Alice reveals.
  */
 
 require("dotenv").config();

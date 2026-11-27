@@ -7,21 +7,16 @@ import {PointLockBase} from "./PointLockBase.sol";
 
 /**
  * @title PointLockERC20HTLC
- * @notice Optional Challenge Part - MST leg with a BN254 point lock instead of a keccak hashlock.
+ * @notice Challenge Part, MST leg: the lock is a BN254 point X = xG instead of a hashlock.
  *
- * @dev Mirrors `ERC20HTLC`: same validation, status machine, events/errors and reentrancy guard.
- *      The only difference is the lock: the swap stores a curve point X = xG, and `claimMST`
- *      requires the receiver to reveal the scalar x. The private protocol then makes the other
- *      leg's lock Y = X + P (P = pG), whose claim scalar is y = x + p. See README §14.
+ * Mirrors ERC20HTLC. The receiver claims by revealing x; the other leg's lock is Y = X + P, whose
+ * claim scalar is y = x + p (see README section 14).
  */
 contract PointLockERC20HTLC is PointLockBase {
-    /// @notice The MST token this leg locks (fixed for the lifetime of the deployment).
+    /// @notice MST token locked by this deployment.
     IERC20 public immutable mstToken;
 
-    /// @dev Thrown when native value is sent to this ERC20-only leg.
     error NativeValueNotAllowed();
-
-    /// @dev Thrown when the token address is zero or has no code.
     error InvalidTokenContract();
 
     constructor(address mstToken_) {
@@ -30,11 +25,7 @@ contract PointLockERC20HTLC is PointLockBase {
         mstToken = IERC20(mstToken_);
     }
 
-    /**
-     * @notice Locks `amount` MST behind the BN254 point `(lockX, lockY)`.
-     * @dev Validate -> derive id -> require unused -> pull MST -> store OPEN. The id is checked
-     *      before `transferFrom`, so a duplicate lock can never move tokens.
-     */
+    /// @notice Locks `amount` MST behind the point (lockX, lockY).
     function lockMST(
         address receiver,
         uint256 amount,

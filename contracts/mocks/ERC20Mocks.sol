@@ -6,16 +6,11 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 /**
  * @title MockMST
- * @notice TEST-ONLY stand-in for the project's custom "My Simple Token (MST)": a plain OpenZeppelin
- *         ERC20 (18 decimals) with an open `mint` so tests can fund accounts.
- *
- * @dev If the group also needs a deployable MST for the Sepolia demo, this is the pattern to promote out
- *      of `mocks/` - only the mint access control would change (e.g. owner-only or a fixed supply).
+ * @notice Test token: a plain OpenZeppelin ERC20 with an open mint, standing in for MST.
  */
 contract MockMST is ERC20 {
     constructor() ERC20("My Simple Token", "MST") {}
 
-    /// @notice Mints `amount` MST to `to` (test helper, unrestricted on purpose).
     function mint(address to, uint256 amount) external {
         _mint(to, amount);
     }
@@ -23,12 +18,9 @@ contract MockMST is ERC20 {
 
 /**
  * @title FalseReturningERC20
- * @notice TEST-ONLY token whose `transfer` / `transferFrom` can return `false` instead of reverting.
- *
- * @dev Exists purely to exercise the `if (!token.transferFrom(...)) revert TransferFailed();` and
- *      `if (!token.transfer(...)) revert TransferFailed();` branches of {ERC20HTLC}. Real
- *      (OpenZeppelin-style) ERC20 tokens revert instead, which is also covered by the test suite.
- *      Both failure switches default to `true`, i.e. the token reports failure until told otherwise.
+ * @notice Test token whose transfer functions return false instead of reverting.
+ * @dev Exercises the `if (!token.transfer...) revert TransferFailed()` branches. Both failure
+ *      switches default to true, so the token reports failure until a test turns it off.
  */
 contract FalseReturningERC20 is IERC20 {
     string public name = "False Returning Token";
@@ -84,10 +76,8 @@ contract FalseReturningERC20 is IERC20 {
 
 /**
  * @title ReentrantERC20
- * @notice TEST-ONLY token that calls back into a configured target during `transfer`/`transferFrom`.
- *
- * @dev Used to prove that the `nonReentrant` guard inherited from {HTLCBase} protects the ERC20 leg's
- *      entry points, and that a malicious token cannot re-enter `lockMST` / `claimMST` mid-transfer.
+ * @notice Test token that calls back into a target during transfer / transferFrom.
+ * @dev Proves that the nonReentrant guard protects the ERC20 leg's entry points.
  */
 contract ReentrantERC20 is ERC20 {
     address public attackTarget;
@@ -122,7 +112,6 @@ contract ReentrantERC20 is ERC20 {
         if (target == address(0) || _attacking) return;
 
         _attacking = true;
-        // Intentional low-level call: this mock exists precisely to attempt re-entrancy in tests.
         // solhint-disable-next-line avoid-low-level-calls
         (bool success, bytes memory data) = target.call(attackCalldata);
         if (!success) {

@@ -1,15 +1,10 @@
-// SPDX-License-Identifier: MIT
 "use strict";
 
 /**
  * Cross-chain state observation (Task B3).
  *
- * The two chains are independent: neither contract knows the other exists, so "the state of the swap" is
- * something only the coordinator can compute, by reading both legs and comparing them with the shared
- * secret and the two deadlines. This module turns the two on-chain records into
- *   - a per-leg state (`CLAIMABLE` / `REFUNDABLE` / `CLAIMED` / `REFUNDED` / `MISSING`),
- *   - the pairing verdict from `verifyLegPair`,
- *   - the ordered list of actions that are actually possible right now.
+ * Neither contract knows the other exists, so the state of a swap is computed from both legs: a per-leg
+ * state, the pairing verdict and the actions that are possible right now.
  */
 
 const { verifyLegPair } = require("./swapId");

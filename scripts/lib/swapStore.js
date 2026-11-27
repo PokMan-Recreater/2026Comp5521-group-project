@@ -1,19 +1,13 @@
-// SPDX-License-Identifier: MIT
 "use strict";
 
 /**
- * JSON record store for the cross-chain coordinator.
+ * JSON record store for the coordinator.
  *
- * The two legs are linked by THIS record, not by an on-chain id: it holds the shared secret, the two
- * independently derived swap ids, the two timelocks and the transaction hashes of every step. Because the
- * legs live on different chains and derive different ids (see `scripts/lib/swapId.js`), the group record is
- * the only place where the pair is associated.
+ * The legs are linked by this record, not by an on-chain id, because they live on different chains and
+ * derive different ids. It holds the preimage, so treat it as a secret while a swap is in flight.
  *
- * Default file: `scripts/.state/swaps.json` (git-ignored). Set `SWAP_STATE_FILE` to point elsewhere.
- * It contains the preimage, so treat it as a secret while the swap is in flight.
- *
- * Everything the contracts return is a bigint, which JSON cannot hold, so amounts/timelocks are stored as
- * decimal strings and converted back with `BigInt(...)` where they are used.
+ * Default file: scripts/.state/swaps.json (git-ignored); override with SWAP_STATE_FILE. bigint values
+ * are stored as decimal strings because JSON cannot hold them.
  */
 
 const crypto = require("node:crypto");

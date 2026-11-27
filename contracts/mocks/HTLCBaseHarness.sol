@@ -5,16 +5,11 @@ import {HTLCBase} from "../HTLCBase.sol";
 
 /**
  * @title HTLCBaseHarness
- * @notice TEST-ONLY contract. Not part of the production architecture.
- *
- * @dev Implements the native-value leg of the swap lifecycle on top of {HTLCBase} so that the shared
- *      foundation can be exercised end to end without waiting for `ETHHTLC.sol` / `ERC20HTLC.sol`.
- *      It also exposes the base contract's `internal` helpers so the unit tests can call them directly.
+ * @notice Test-only native-value leg used by test/HTLCBase.test.js. Not part of the deployment.
+ * @dev Also exposes the base's internal helpers so the unit tests can call them directly.
  */
 contract HTLCBaseHarness is HTLCBase {
-    // ---------------------------------------------------------------------
-    // Minimal native-value leg (mirrors what ETHHTLC will do)
-    // ---------------------------------------------------------------------
+    // Minimal native-value leg.
 
     /// @dev Native-value swap creation: `amount` always equals `msg.value`, `tokenContract` is
     ///      normally address(0) but is kept as an argument so the base storage layout is exercised.
@@ -38,9 +33,7 @@ contract HTLCBaseHarness is HTLCBase {
         _sendValue(swap.sender, swap.amount);
     }
 
-    // ---------------------------------------------------------------------
-    // Exposure of internal helpers (unit-test access only)
-    // ---------------------------------------------------------------------
+    // Internal helpers exposed for the unit tests.
 
     function generateSwapIdExposed(
         address sender,
@@ -85,10 +78,8 @@ contract HTLCBaseHarness is HTLCBase {
         _sendValue(to, amount);
     }
 
-    /// @dev Entry point used by the reentrancy tests: makes an arbitrary external call from inside a
-    ///      `nonReentrant` frame and bubbles up any revert data unchanged.
+    /// @dev Entry point for the reentrancy tests: calls out from inside a nonReentrant frame.
     function nonReentrantProbe(address target, bytes calldata data) external nonReentrant returns (bytes memory) {
-        // Intentional low-level call: this probe exists precisely to attempt re-entrancy in tests.
         // solhint-disable-next-line avoid-low-level-calls
         (bool success, bytes memory returnData) = target.call(data);
         if (!success) {

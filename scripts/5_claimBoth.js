@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MIT
 "use strict";
 
 /**
@@ -10,8 +9,8 @@
  * Step 4b (Ethereum Sepolia) - Bob claims the MST leg with the preimage he just learned:
  *   npx hardhat run scripts/5_claimBoth.js --network sepolia
  *
- * The two runs are separate on purpose: they are two independent transactions on two chains that never
- * communicate. The preimage travels off-chain (through this state file), exactly as in the protocol design.
+ * The two runs are separate transactions on two chains that never communicate. The preimage travels
+ * off-chain through the state file, as in the protocol design.
  */
 
 const { attachLeg, currentChain, currentTimestamp, getActors, readOnlyLeg, receiverOf, txUrl } = require("./lib/chain");
